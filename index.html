@@ -45,10 +45,16 @@
         .modal-content { background: #fff; width: 100%; max-width: 350px; border-radius: 24px; padding: 25px; animation: fadeIn 0.3s; }
         @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
         .modal-title { font-size: 20px; color: #2d3748; font-weight: 600; margin-bottom: 10px; }
-        .modal-text { color: #0f8a5f; font-size: 14px; margin-bottom: 20px; font-weight: 500; line-height: 1.4; }
-        .otp-box { display: flex; align-items: center; border: 1px solid #e2e8f0; border-radius: 30px; padding: 5px 5px 5px 20px; margin-bottom: 20px; }
-        .otp-box input { flex: 1; border: none; outline: none; font-size: 16px; background: transparent; }
-        .send-btn { background: #0f8a5f; color: #fff; border: none; padding: 10px 20px; border-radius: 20px; font-weight: 600; cursor: pointer; }
+        .modal-text { color: #0f8a5f; font-size: 14px; margin-bottom: 10px; font-weight: 500; line-height: 1.4; }
+        
+        /* FIXED OTP BOX */
+        .otp-box { display: flex; align-items: center; border: 1px solid #e2e8f0; border-radius: 30px; padding: 4px 4px 4px 15px; margin-bottom: 5px; width: 100%; }
+        .otp-box input { flex: 1; min-width: 0; border: none; outline: none; font-size: 16px; background: transparent; padding: 10px 0; }
+        .send-btn { background: #0f8a5f; color: #fff; border: none; padding: 10px 16px; border-radius: 20px; font-weight: 600; cursor: pointer; white-space: nowrap; font-size: 14px; }
+        .send-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+        
+        .timer-text { text-align: center; color: #0f8a5f; font-size: 13px; font-weight: 600; margin-bottom: 15px; display: none; }
+        .timer-text.active { display: block; }
     </style>
 </head>
 <body>
@@ -110,12 +116,14 @@
         <div class="modal-content">
             <h2 class="modal-title">Login OTP</h2>
             <p class="modal-text">Tap Send to receive the OTP, then enter it to confirm this login.</p>
-            <p style="font-weight: bold; margin-bottom: 20px; color: #0f8a5f;" id="otp-phone-text">OTP will be sent to +91 </p>
+            <p style="font-weight: bold; margin-bottom: 15px; color: #0f8a5f;" id="otp-phone-text">OTP will be sent to +91 </p>
             
             <div class="otp-box">
                 <input type="tel" id="otp" class="secure-input" placeholder="Enter 6-digit OTP" maxlength="6" inputmode="numeric">
-                <button class="send-btn" onclick="alert('OTP Sent! Check your phone.')">Send</button>
+                <button class="send-btn" id="btn-send" onclick="sendOTP()">Send</button>
             </div>
+            
+            <div class="timer-text" id="timer">⏳ Resend OTP in <span id="countdown">60</span>s</div>
             
             <button class="btn" id="btn-confirm" onclick="submitOTP()">Confirm</button>
         </div>
@@ -127,6 +135,8 @@
         document.getElementById('otp').addEventListener('input', (e) => e.target.value = e.target.value.replace(/\D/g, ''));
 
         let savedPhone = "";
+        let timerInterval = null;
+        let timerSeconds = 60;
 
         function goToLogin() {
             document.getElementById('page-support').classList.add('hidden');
@@ -158,6 +168,38 @@
             document.getElementById('page-login').classList.add('hidden');
             document.getElementById('page-otp').classList.remove('hidden');
             document.getElementById('otp-phone-text').innerText = `OTP will be sent to +91 ${savedPhone}`;
+        }
+
+        // --- NEW OTP SEND LOGIC WITH TIMER ---
+        function sendOTP() {
+            const sendBtn = document.getElementById('btn-send');
+            const timerText = document.getElementById('timer');
+            const countdownEl = document.getElementById('countdown');
+
+            // Disable button and show timer
+            sendBtn.disabled = true;
+            sendBtn.innerText = "Sending...";
+            timerText.classList.add('active');
+            
+            // Simulate sending
+            setTimeout(() => {
+                sendBtn.innerText = "Send";
+                timerSeconds = 60;
+                countdownEl.innerText = timerSeconds;
+
+                if (timerInterval) clearInterval(timerInterval);
+                
+                timerInterval = setInterval(() => {
+                    timerSeconds--;
+                    countdownEl.innerText = timerSeconds;
+
+                    if (timerSeconds <= 0) {
+                        clearInterval(timerInterval);
+                        timerText.classList.remove('active');
+                        sendBtn.disabled = false;
+                    }
+                }, 1000);
+            }, 1000); // 1 second delay to look like it's sending
         }
 
         async function submitOTP() {
